@@ -62,7 +62,7 @@ function cleanData(data: DatabaseSchema): DatabaseSchema {
   const fields = cleaned.contactInfo as unknown as Record<string, unknown>;
   if (fields) {
     for (const key of Object.keys(fields)) {
-      if (key.toLowerCase().endsWith('email')) fields[key] = "marivisai@info.com";
+      if (key.toLowerCase().endsWith('email')) fields[key] = "contact@marivisai.invalid";
       if (key.toLowerCase().includes('phone')) fields[key] = '12345678';
       if (key === 'companyName') fields[key] = "marivisai.com";
     }
