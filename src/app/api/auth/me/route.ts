@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Regular user details
-    const user = db.getUserById(payload.userId);
+    const user = (await db.getUserById(payload.userId));
     if (!user) {
       cookieStore.delete('session');
       return NextResponse.json({ user: null });

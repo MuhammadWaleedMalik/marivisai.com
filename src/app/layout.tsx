@@ -5,7 +5,9 @@ import Footer from "@/components/Footer";
 import { NotificationProvider } from "@/components/NotificationContext";
 
 export const metadata: Metadata = {
-  title: "marivisai | AI-Powered Maritime Safety and Fleet Monitoring",
+  icons: {"icon":"/marivisai.ico"},
+
+  title: "marivisai",
   description: "marivisai's FleetVision platform gives ship operators real-time AI-powered visibility across every vessel. Improve safety, reduce risk, and protect your fleet from shore.",
 };
 

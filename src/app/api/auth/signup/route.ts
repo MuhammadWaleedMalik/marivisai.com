@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check duplicate email
-    const existingUserByEmail = db.getUserByEmail(email);
+    const existingUserByEmail = (await db.getUserByEmail(email));
     if (existingUserByEmail) {
       return NextResponse.json(
         { error: 'User with this email already exists' },
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check duplicate username
-    const existingUserByName = db.getUserByName(name);
+    const existingUserByName = (await db.getUserByName(name));
     if (existingUserByName) {
       return NextResponse.json(
         { error: 'Username is already taken' },
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString()
     };
 
-    db.addUser(newUser);
+    (await db.addUser(newUser));
 
     return NextResponse.json(
       { message: 'User registered successfully', userId: newUser.id },

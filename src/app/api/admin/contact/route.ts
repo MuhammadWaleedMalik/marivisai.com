@@ -16,7 +16,7 @@ async function isAdmin() {
 // 1. Get contact details (Public)
 export async function GET() {
   try {
-    const contactInfo = db.getContactInfo();
+    const contactInfo = (await db.getContactInfo());
     return NextResponse.json({ contactInfo });
   } catch (error) {
     console.error('GET contact info error:', error);
@@ -38,11 +38,11 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'All contact fields are required' }, { status: 400 });
     }
 
-    const updatedContact = db.updateContactInfo({
+    const updatedContact = (await db.updateContactInfo({
       supportEmail,
       bostonAddress,
       singaporeAddress
-    });
+    }));
 
     return NextResponse.json({
       message: 'Website contact details updated successfully.',

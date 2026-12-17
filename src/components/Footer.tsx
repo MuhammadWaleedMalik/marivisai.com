@@ -41,14 +41,14 @@ const footerLinks = [
   },
 ];
 
-const Footer = () => {
+const Footer = async () => {
   let contact;
   try {
-    contact = db.getContactInfo();
+    contact = (await db.getContactInfo());
   } catch (err) {
     // Fallback if read fails during build
     contact = {
-      supportEmail: 'support@marivisai.com',
+      supportEmail: 'marivisai@info.com',
       bostonAddress: '1340 Centre St., Suite 212\nNewton, MA 02459',
       singaporeAddress: '160 Robinson Road, #14-04 SBF\nCentre, Singapore 068914'
     };

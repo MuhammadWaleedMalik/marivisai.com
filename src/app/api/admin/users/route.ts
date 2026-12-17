@@ -20,7 +20,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized. Admin access required.' }, { status: 403 });
     }
 
-    const users = db.getUsers().map(user => {
+    const users = (await db.getUsers()).map(user => {
       // Return details excluding password hash
       const { passwordHash, ...safeUser } = user;
       return safeUser;
@@ -47,13 +47,13 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Missing or invalid parameters' }, { status: 400 });
     }
 
-    const user = db.getUserById(userId);
+    const user = (await db.getUserById(userId));
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
     const newStatus = action === 'seize' ? 'seized' : 'active';
-    const updatedUser = db.updateUser(userId, { packageStatus: newStatus });
+    const updatedUser = (await db.updateUser(userId, { packageStatus: newStatus }));
 
     return NextResponse.json({
       message: `User package successfully ${action === 'seize' ? 'suspended' : 're-activated'}.`,
@@ -84,7 +84,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
     }
 
-    const deleted = db.deleteUser(userId);
+    const deleted = (await db.deleteUser(userId));
     if (!deleted) {
       return NextResponse.json({ error: 'User not found or already deleted' }, { status: 404 });
     }

@@ -187,7 +187,7 @@ export default function SecurityPage() {
     }
   };
 
-  const toggleSectionVideo = (index: number, videoRef: React.RefObject<HTMLVideoElement>) => {
+  const toggleSectionVideo = (index: number, videoRef: React.RefObject<HTMLVideoElement | null>) => {
     if (videoRef.current) {
       const isPlaying = videoStates[index];
       if (isPlaying) {

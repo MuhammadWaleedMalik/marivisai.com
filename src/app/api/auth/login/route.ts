@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Regular User Login
-    const user = db.getUserByEmail(email);
+    const user = (await db.getUserByEmail(email));
     if (!user) {
       return NextResponse.json(
         { error: 'Invalid email or password' },

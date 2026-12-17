@@ -1,3 +1,4 @@
+import { MongoClient } from 'mongodb';
 import fs from 'fs';
 import path from 'path';
 
@@ -11,6 +12,7 @@ export interface CardCredentials {
 }
 
 export interface User {
+  demoCheckout?: boolean;
   id: string;
   name: string; // username
   email: string;
@@ -42,89 +44,118 @@ const DEFAULT_CONTACT_INFO: ContactInfo = {
   singaporeAddress: '160 Robinson Road, #14-04 SBF\nCentre, Singapore 068914',
 };
 
-// Helper to ensure database file exists
-function initializeDb(): DatabaseSchema {
-  if (!fs.existsSync(DB_FILE)) {
-    const defaultData: DatabaseSchema = {
-      users: [],
-      contactInfo: DEFAULT_CONTACT_INFO,
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(defaultData, null, 2), 'utf-8');
-    return defaultData;
+type StoredDatabase = {_id: string; version: number; data: DatabaseSchema};
+const revisions = new WeakMap<DatabaseSchema, number>();
+let mongo: Promise<MongoClient> | undefined;
+
+async function records() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error('MONGODB_URI is required.');
+  mongo ??= new MongoClient(uri).connect().catch(error => { mongo = undefined; throw error; });
+  return (await mongo).db().collection<StoredDatabase>('application_state');
+}
+
+function cleanData(data: DatabaseSchema): DatabaseSchema {
+  const cleaned = JSON.parse(JSON.stringify(data, (key, value) =>
+    /^(cardDetails|cardInfo|cardCredentials|cardNumber|cardholder|cardholderName|nameOnCard|cardExpiry|cardCvc|cvv|cvc)$/i.test(key) ? undefined : value,
+  )) as DatabaseSchema;
+  const fields = cleaned.contactInfo as unknown as Record<string, unknown>;
+  if (fields) {
+    for (const key of Object.keys(fields)) {
+      if (key.toLowerCase().endsWith('email')) fields[key] = "marivisai@info.com";
+      if (key.toLowerCase().includes('phone')) fields[key] = '12345678';
+      if (key === 'companyName') fields[key] = "marivisai.com";
+    }
   }
-  
+  return cleaned;
+}
+
+async function firstState(): Promise<DatabaseSchema> {
+  const defaults: DatabaseSchema = {users: [], contactInfo: DEFAULT_CONTACT_INFO};
   try {
-    const data = fs.readFileSync(DB_FILE, 'utf-8');
-    return JSON.parse(data);
-  } catch (err) {
-    console.error('Error reading database file, recreating:', err);
-    const defaultData: DatabaseSchema = {
-      users: [],
-      contactInfo: DEFAULT_CONTACT_INFO,
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(defaultData, null, 2), 'utf-8');
-    return defaultData;
+    const source = await fs.promises.readFile(DB_FILE, 'utf8');
+    const restored = JSON.parse(source) as Partial<DatabaseSchema>;
+    return cleanData({...defaults, ...restored});
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return cleanData(defaults);
   }
 }
 
-export function readDb(): DatabaseSchema {
-  return initializeDb();
+export async function readDb(): Promise<DatabaseSchema> {
+  const collection = await records();
+  let current = await collection.findOne({_id: 'site'});
+  if (!current) {
+    const data = await firstState();
+    await collection.updateOne({_id: 'site'}, {$setOnInsert: {version: 0, data}}, {upsert: true});
+    current = await collection.findOne({_id: 'site'});
+  }
+  if (!current) throw new Error('Database initialization failed.');
+  const data = cleanData(current.data);
+  revisions.set(data, current.version);
+  return data;
 }
 
-export function writeDb(data: DatabaseSchema): void {
-  fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
+export async function writeDb(data: DatabaseSchema): Promise<void> {
+  const version = revisions.get(data);
+  if (version === undefined) throw new Error('A fresh database snapshot is required.');
+  const saved = await (await records()).updateOne({_id: 'site', version}, {$set: {data: cleanData(data)}, $inc: {version: 1}});
+  if (!saved.matchedCount) throw new Error('The account data changed. Retry the request.');
+  revisions.set(data, version + 1);
 }
-
 // User-specific database helper functions
 export const db = {
-  getUsers(): User[] {
-    return readDb().users;
+  async getUsers(): Promise<User[]> {
+    return (await readDb()).users;
   },
 
-  getUserById(id: string): User | undefined {
-    return this.getUsers().find(u => u.id === id);
+  async getUserById(id: string): Promise<User | undefined> {
+    return (await this.getUsers()).find(u => u.id === id);
   },
 
-  getUserByEmail(email: string): User | undefined {
-    return this.getUsers().find(u => u.email.toLowerCase() === email.toLowerCase());
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return (await this.getUsers()).find(u => u.email.toLowerCase() === email.toLowerCase());
   },
 
-  getUserByName(name: string): User | undefined {
-    return this.getUsers().find(u => u.name.toLowerCase() === name.toLowerCase());
+  async getUserByName(name: string): Promise<User | undefined> {
+    return (await this.getUsers()).find(u => u.name.toLowerCase() === name.toLowerCase());
   },
 
-  addUser(user: User): void {
-    const data = readDb();
+  async addUser(user: User): Promise<void> {
+    const data = (await readDb());
+    if (data.users.some(existing => existing.email.toLowerCase() === user.email.toLowerCase() || existing.name.toLowerCase() === user.name.toLowerCase())) {
+      throw new Error("This account already exists.");
+    }
     data.users.push(user);
-    writeDb(data);
+    (await writeDb(data));
   },
 
-  updateUser(id: string, updates: Partial<User>): User | null {
-    const data = readDb();
+  async updateUser(id: string, updates: Partial<User>): Promise<User | null> {
+    const data = (await readDb());
     const index = data.users.findIndex(u => u.id === id);
     if (index === -1) return null;
     
     data.users[index] = { ...data.users[index], ...updates };
-    writeDb(data);
+    (await writeDb(data));
     return data.users[index];
   },
 
-  deleteUser(id: string): boolean {
-    const data = readDb();
+  async deleteUser(id: string): Promise<boolean> {
+    const data = (await readDb());
     const initialLength = data.users.length;
     data.users = data.users.filter(u => u.id !== id);
-    writeDb(data);
+    (await writeDb(data));
     return data.users.length < initialLength;
   },
 
-  getContactInfo(): ContactInfo {
-    return readDb().contactInfo;
+  async getContactInfo(): Promise<ContactInfo> {
+    return (await readDb()).contactInfo;
   },
 
-  updateContactInfo(updates: Partial<ContactInfo>): ContactInfo {
-    const data = readDb();
+  async updateContactInfo(updates: Partial<ContactInfo>): Promise<ContactInfo> {
+    const data = (await readDb());
     data.contactInfo = { ...data.contactInfo, ...updates };
-    writeDb(data);
+    (await writeDb(data));
     return data.contactInfo;
   }
 };

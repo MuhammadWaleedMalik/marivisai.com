@@ -198,7 +198,7 @@ export default function FleetVisionPage() {
     }
   };
 
-  const toggleModuleVideo = (index: number, videoRef: React.RefObject<HTMLVideoElement>) => {
+  const toggleModuleVideo = (index: number, videoRef: React.RefObject<HTMLVideoElement | null>) => {
     if (videoRef.current) {
       const isPlaying = videoStates[index];
       if (isPlaying) {
