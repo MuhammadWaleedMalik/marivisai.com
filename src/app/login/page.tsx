@@ -99,7 +99,7 @@ export default function LoginPage() {
                 onChange={handleChange}
                 required
                 className="w-full bg-white/5 border border-white/10 rounded-2xl px-12 py-4 text-white focus:border-[#00B4D8] outline-none transition-all placeholder:text-gray-600" 
-                placeholder="name@company.com" 
+                placeholder="Email address" 
               />
             </div>
           </div>
