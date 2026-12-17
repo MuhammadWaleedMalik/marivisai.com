@@ -48,7 +48,7 @@ const Footer = async () => {
   } catch (err) {
     // Fallback if read fails during build
     contact = {
-      supportEmail: 'marivisai@info.com',
+      supportEmail: 'contact@marivisai.invalid',
       bostonAddress: '1340 Centre St., Suite 212\nNewton, MA 02459',
       singaporeAddress: '160 Robinson Road, #14-04 SBF\nCentre, Singapore 068914'
     };

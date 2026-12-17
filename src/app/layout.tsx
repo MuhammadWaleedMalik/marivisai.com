@@ -19,6 +19,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="font-sans antialiased selection:bg-[#00e5ff] selection:text-black">
+        <div data-domain-logo="true" style={{padding:"8px clamp(12px, 4vw, 56px)",borderBottom:"1px solid #d9dde3",background:"#fbfcfd",color:"#161d25"}}><a href="/" aria-label="marivisai.com home" style={{display:"inline-flex",alignItems:"center",gap:8,color:"inherit",fontWeight:700,textDecoration:"none"}}><img src="/marivisai.ico" alt="" width="32" height="32" style={{objectFit:"contain"}} />marivisai.com</a></div>
+        
         <NotificationProvider>
           <Header />
           <main className="min-h-screen pt-20">

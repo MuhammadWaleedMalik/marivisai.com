@@ -18,7 +18,7 @@ export default function ContactPage() {
             
             <div className="space-y-8">
               {[
-                { icon: FaEnvelope, title: "Email Us", val: "marivisai@info.com" },
+                { icon: FaEnvelope, title: "Email Us", val: "contact@marivisai.invalid" },
                 { icon: FaPhone, title: "Call Us", val: "+1 (800) MARI-AI-1" },
                 { icon: FaMapMarkerAlt, title: "Global Headquarters", val: "marivisai Innovation Center, Oslo, Norway" }
               ].map((item, i) => (
